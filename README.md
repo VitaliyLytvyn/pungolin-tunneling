@@ -2,12 +2,20 @@
 
 Infrastructure-as-code example project that uses **Terraform** to provision an AWS EC2 instance in Frankfurt and **Ansible** to configure it.
 
-`starter.sh` orchestrates the whole flow:
+`starter.sh` contains helper commands around Terraform and Ansible and an internal `run` function that provisions and configures the EC2 instance end-to-end.
 
-1. Generates an SSH key pair in `ssh-keys/` (if empty).
-2. Runs Terraform from `terraform/` to create a VPC and EC2 instance.
-3. Uses Terraform output to build an Ansible inventory.
-4. Runs an Ansible playbook from `ansible/` to execute `some.sh` on the instance.
+Currently, the script exposes these entry points:
+
+- `./starter.sh plan` – run `terraform plan` in the `terraform/` directory using your current public IP for `allowed_ssh_cidr`.
+- `./starter.sh destroy` – run `terraform destroy` in the `terraform/` directory using the same `allowed_ssh_cidr` logic.
+
+The `run` function (not wired as a CLI subcommand right now) performs the full flow:
+
+1. Checks required tools (`terraform`, `ansible-playbook`, `ssh-keygen`, `curl`).
+2. Generates an SSH key pair in `ssh-keys/` (if empty).
+3. Runs Terraform from `terraform/` to create a VPC and EC2 instance.
+4. Uses Terraform output to build an Ansible inventory.
+5. Runs an Ansible playbook from `ansible/` to execute `some.sh` on the instance.
 
 ## Project structure
 
@@ -62,23 +70,45 @@ Tags applied to most resources:
 
 ## Using starter.sh
 
-From the project root:
+From the project root you can currently use the helper commands:
+
+### Plan changes
 
 ```bash
-./starter.sh
+./starter.sh plan
 ```
 
-What it does:
+This will:
 
-1. Checks `ssh-keys/`:
-   - If empty, generates `id_rsa` and `id_rsa.pub` (4096-bit RSA).
-2. Runs Terraform in `terraform/`:
-   - Detects your public IP and sets `allowed_ssh_cidr = "<your-ip>/32"` (or falls back to `0.0.0.0/0` with a warning).
-   - Executes `terraform init` and `terraform apply`.
-   - Reads the `instance_public_ip` output.
-3. Runs Ansible in `ansible/`:
-   - Writes `inventory.ini` with the public IP under the `ec2` group.
-   - Runs `ansible-playbook -i inventory.ini playbook.yml`.
+1. Verify that `terraform` and `curl` are installed.
+2. Compute `allowed_ssh_cidr` from your current public IP (or fall back to `0.0.0.0/0` with a warning).
+3. Run `terraform init` and `terraform plan` in the `terraform/` directory.
+
+### Destroy infrastructure
+
+```bash
+./starter.sh destroy
+```
+
+This will:
+
+1. Verify that `terraform` and `curl` are installed.
+2. Compute `allowed_ssh_cidr` in the same way as for `plan`.
+3. Run `terraform init` and `terraform destroy -auto-approve` in the `terraform/` directory.
+
+### Full apply + Ansible (run function)
+
+The full flow is implemented as the `run` function inside `starter.sh`. At the moment it is not exposed as a dedicated subcommand in the `case` block, but its behavior is:
+
+1. Verify required tools (`terraform`, `ansible-playbook`, `ssh-keygen`, `curl`).
+2. Ensure `ssh-keys/` exists and generate `id_rsa` / `id_rsa.pub` if the directory is empty.
+3. In `terraform/`:
+   - Resolve `allowed_ssh_cidr` from your public IP.
+   - Run `terraform init` and `terraform apply`.
+   - Read the `instance_public_ip` output.
+4. In `ansible/`:
+   - Write `inventory.ini` with that IP under the `ec2` group.
+   - Run `ansible-playbook -i inventory.ini playbook.yml`.
 
 ## Ansible roles
 
