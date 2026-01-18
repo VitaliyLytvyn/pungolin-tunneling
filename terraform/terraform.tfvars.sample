@@ -1,0 +1,11 @@
+# Example Terraform variables for pangolin-try
+
+project_name        = "pangolin-try"
+environment         = "dev"        # e.g. dev, stage, prod
+owner               = "your-name"  # tag used for ownership
+vpc_name            = "pangolin-try-vpc"
+instance_type       = "t3.micro"
+ssh_key_public_path = "../ssh-keys/id_rsa.pub"
+
+# Replace with your actual public IP in CIDR form, e.g. 203.0.113.10/32
+allowed_ssh_cidr    = "203.0.113.10/32"

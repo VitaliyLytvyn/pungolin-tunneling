@@ -1,0 +1,39 @@
+# Terraform local state and cache
+.terraform/
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Sensitive variable files (we keep terraform.tfvars out of git)
+*.tfvars
+*.tfvars.json
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform CLI config (per-user)
+.terraformrc
+terraform.rc
+
+# SSH keys
+ssh-keys/*
+
+# Ansible artifacts
+*.retry
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+
+# IDE / editor settings
+.vscode/
+.idea/
+*.iml

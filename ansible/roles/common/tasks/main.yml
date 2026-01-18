@@ -1,0 +1,15 @@
+---
+- name: Update apt package cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install basic tools
+  apt:
+    name:
+      - curl
+      - vim
+      - htop
+    state: present
+
+# TODO: add further hardening here (UFW, Fail2ban, SSH hardening, etc.)
