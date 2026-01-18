@@ -8,7 +8,7 @@
   tasks:
     - name: Copy some.sh to remote
       copy:
-        src: some.sh
+        src: roles/app/files/some.sh
         dest: /tmp/some.sh
         mode: '0755'
 

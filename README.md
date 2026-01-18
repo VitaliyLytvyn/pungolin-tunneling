@@ -97,8 +97,10 @@ This is the place to extend OS hardening (UFW, Fail2ban, SSH settings, etc.).
 
 Defined in `ansible/roles/app`.
 
-- Copies `roles/app/files/some.sh` to `/usr/local/bin/some.sh`.
-- Executes `/usr/local/bin/some.sh`.
+- Contains role-based tasks and the script file `roles/app/files/some.sh`.
+
+> Note: currently, `playbook.yml` still uses inline tasks that copy `roles/app/files/some.sh` directly (via `src: roles/app/files/some.sh`).
+> The `app` role is prepared but not yet wired via the `roles:` section; you can switch to role-based execution later for a cleaner structure.
 
 The `some.sh` script currently:
 
