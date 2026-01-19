@@ -144,6 +144,9 @@ pangolin() {
 }
 
 case "${1-}" in
+run)
+	run
+	;;
 plan)
 	plan
 	;;

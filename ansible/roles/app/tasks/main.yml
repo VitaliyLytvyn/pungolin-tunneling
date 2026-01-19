@@ -1,9 +1,0 @@
----
-- name: Copy some.sh script to target
-  copy:
-    src: some.sh
-    dest: /usr/local/bin/some.sh
-    mode: '0755'
-
-- name: Run some.sh script
-  command: /usr/local/bin/some.sh

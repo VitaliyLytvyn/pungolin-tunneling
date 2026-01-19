@@ -26,6 +26,8 @@ ssh-keys/*
 # Ansible artifacts
 *.retry
 
+inventory.ini
+
 # OS / editor files
 .DS_Store
 Thumbs.db
