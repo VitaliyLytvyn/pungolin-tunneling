@@ -1,0 +1,9 @@
+---
+- name: Copy docker_installer.sh script to target
+  copy:
+    src: docker_installer.sh
+    dest: /usr/local/bin/docker_installer.sh
+    mode: "0755"
+
+- name: Run docker_installer.sh script
+  command: /usr/local/bin/docker_installer.sh

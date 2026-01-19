@@ -75,18 +75,13 @@ run() {
 
 	echo "[starter] Terraform created instance with public IP: ${INSTANCE_IP}"
 
-	# 3. Run Ansible playbook using Terraform output IP
+	# Create Ansible inventory file with the instance IP
 	cd "${ANSIBLE_DIR}"
-
-	# Create inventory file with the instance IP
 	echo "[starter] Writing inventory with EC2 IP..."
 	cat >inventory.ini <<EOF
 [ec2]
 ${INSTANCE_IP}
 EOF
-
-	echo "[starter] Running ansible-playbook..."
-	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini playbook.yml
 
 	echo "[starter] Done. EC2 instance is configured and some.sh has been executed."
 }
@@ -143,6 +138,23 @@ pangolin() {
 	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin.yml
 }
 
+docker_install() {
+	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+	ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
+
+	check_commands ansible-playbook
+
+	cd "${ANSIBLE_DIR}"
+
+	if [ ! -f "inventory.ini" ]; then
+		echo "[starter] ERROR: ansible/inventory.ini not found. Run the base playbook first to provision the instance and inventory." >&2
+		exit 1
+	fi
+
+	echo "[starter] Running Docker-manual Ansible playbook..."
+	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini playbook.yml
+}
+
 case "${1-}" in
 run)
 	run
@@ -155,6 +167,9 @@ destroy)
 	;;
 pangolin)
 	pangolin
+	;;
+docker)
+	docker_install
 	;;
 *)
 	echo "Unknown parameter: ${1-}"
