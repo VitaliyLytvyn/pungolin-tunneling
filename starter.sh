@@ -126,12 +126,32 @@ destroy() {
 	terraform destroy -auto-approve -input=false -var "allowed_ssh_cidr=${ALLOWED_SSH_CIDR}"
 }
 
+pangolin() {
+	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+	ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
+
+	check_commands ansible-playbook
+
+	cd "${ANSIBLE_DIR}"
+
+	if [ ! -f "inventory.ini" ]; then
+		echo "[starter] ERROR: ansible/inventory.ini not found. Run the base playbook first to provision the instance and inventory." >&2
+		exit 1
+	fi
+
+	echo "[starter] Running pangolin Ansible playbook..."
+	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin.yml
+}
+
 case "${1-}" in
 plan)
 	plan
 	;;
 destroy)
 	destroy
+	;;
+pangolin)
+	pangolin
 	;;
 *)
 	echo "Unknown parameter: ${1-}"

@@ -1,11 +1,12 @@
 ---
-- name: Run some.sh on EC2 instance
+- name: Base configuration (common + Docker) on EC2 instance
   hosts: ec2
   become: yes
   vars:
     ansible_ssh_user: ubuntu
     ansible_ssh_private_key_file: "../ssh-keys/id_rsa"
   roles:
+    - common
     - docker
   tasks:
     - name: Verify Docker is installed
@@ -13,12 +14,3 @@
       register: docker_version
       changed_when: false
       failed_when: docker_version.rc != 0
-
-    - name: Copy some.sh to remote
-      copy:
-        src: roles/app/files/some.sh
-        dest: /tmp/some.sh
-        mode: '0755'
-
-    - name: Run some.sh
-      command: /tmp/some.sh

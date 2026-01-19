@@ -42,15 +42,52 @@ resource "aws_key_pair" "this" {
 
 resource "aws_security_group" "ssh" {
   name        = "${local.project_name}-ssh-sg"
-  description = "Allow SSH from my IP"
+  description = "Allow SSH and app traffic"
   vpc_id      = module.vpc.vpc_id
 
+  # SSH from your IP only
   ingress {
     description = "SSH from my IP"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
     cidr_blocks = [var.allowed_ssh_cidr]
+  }
+
+  # HTTP (80/tcp) from anywhere
+  ingress {
+    description = "HTTP"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # HTTPS (443/tcp) from anywhere
+  ingress {
+    description = "HTTPS"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # WireGuard server port (51820/udp)
+  ingress {
+    description = "WireGuard server"
+    from_port   = 51820
+    to_port     = 51820
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # WireGuard client port (21820/udp)
+  ingress {
+    description = "WireGuard client"
+    from_port   = 21820
+    to_port     = 21820
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
