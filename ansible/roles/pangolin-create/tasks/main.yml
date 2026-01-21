@@ -3,7 +3,7 @@
   copy:
     src: pangolin_installer.sh
     dest: /usr/local/bin/pangolin_installer.sh
-    mode: '0755'
+    mode: "0755"
 
 - name: Run pangolin_installer.sh script
   command: /usr/local/bin/pangolin_installer.sh

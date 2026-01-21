@@ -20,13 +20,8 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# SSH keys
-ssh-keys/*
-
 # Ansible artifacts
 *.retry
-
-inventory.ini
 
 # OS / editor files
 .DS_Store
@@ -39,3 +34,16 @@ Thumbs.db
 .vscode/
 .idea/
 *.iml
+
+# MY ============================
+# SSH keys
+ssh-keys/*
+
+# Inventory - revealing IP
+inventory.ini
+
+# Pangolin files
+*configs/
+
+# Test files and configs
+*test*

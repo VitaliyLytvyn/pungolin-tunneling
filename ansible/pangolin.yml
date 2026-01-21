@@ -1,9 +1,10 @@
 ---
-- name: Run pangolin installer on EC2 instance
+- name: Copy and deploy pangolin configuration on EC2 instance
   hosts: ec2
   become: yes
+  gather_facts: no
   vars:
     ansible_ssh_user: ubuntu
     ansible_ssh_private_key_file: "../ssh-keys/id_rsa"
   roles:
-    - pangolin
+    - pangolin-deploy

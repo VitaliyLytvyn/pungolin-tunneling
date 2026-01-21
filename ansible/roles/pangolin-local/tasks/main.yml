@@ -1,0 +1,15 @@
+---
+- name: Copy pangolin LOCAL congig docker-compose.yml
+  copy:
+    src: "{{ playbook_dir }}/pangolin-configs/docker-compose.yml"
+    dest: "pangolin/"
+    mode: "0766"
+
+- name: Stop pangolin compose services
+  community.docker.docker_compose_v2:
+    project_src: pangolin/
+    state: stopped
+
+- name: Start pangolin compose services
+  community.docker.docker_compose_v2:
+    project_src: pangolin/

@@ -1,6 +1,5 @@
 ---
 # Install Docker Engine using Docker's official apt repository on Ubuntu
-
 - name: Update apt cache
   ansible.builtin.apt:
     update_cache: yes

@@ -1,0 +1,9 @@
+---
+- name: Extract archive my_pangolin.tar.gz from control node to remote host
+  ansible.builtin.unarchive:
+    src: "{{ playbook_dir }}/pangolin-configs/my_pangolin.tar.gz"
+    dest: /
+
+- name: Start docker compose services
+  community.docker.docker_compose_v2:
+    project_src: docker/pangolin

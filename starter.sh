@@ -1,7 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-check_commands() {
+# If no function call - early return
+if [[ -z ${1-} ]]; then
+	echo "Usage: $0 command"
+	exit 1
+fi
+
+_resolve_allowed_ssh_cidr() {
+	local my_ip allowed
+
+	my_ip=$(curl -s http://checkip.amazonaws.com || true)
+	if [ -z "${my_ip}" ]; then
+		echo "[starter] WARNING: Could not detect public IP automatically. Using 0.0.0.0/0 for allowed_ssh_cidr." >&2
+		allowed="0.0.0.0/0"
+	else
+		allowed="${my_ip}/32"
+	fi
+
+	printf '%s
+' "${allowed}"
+}
+
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SSH_DIR="${PROJECT_ROOT}/ssh-keys"
+TERRAFORM_DIR="${PROJECT_ROOT}/terraform"
+ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
+ALLOWED_SSH_CIDR=$(_resolve_allowed_ssh_cidr)
+
+_check_if_installed() {
 	local missing=()
 
 	for cmd in "$@"; do
@@ -17,29 +44,26 @@ check_commands() {
 	fi
 }
 
-resolve_allowed_ssh_cidr() {
-	local my_ip allowed
+_get_terraform_output_ip() {
+	cd "${TERRAFORM_DIR}"
+	local IP=$(terraform output -raw instance_public_ip || true)
 
-	my_ip=$(curl -s http://checkip.amazonaws.com || true)
-	if [ -z "${my_ip}" ]; then
-		echo "[starter] WARNING: Could not detect public IP automatically. Using 0.0.0.0/0 for allowed_ssh_cidr." >&2
-		allowed="0.0.0.0/0"
-	else
-		allowed="${my_ip}/32"
+	if [ -z "${IP}" ]; then
+		echo "[starter] ERROR: Failed to get instance_public_ip from Terraform outputs" >&2
+		exit 1
 	fi
-
-	printf '%s
-' "${allowed}"
+	echo $IP
 }
 
-run() {
-	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	SSH_DIR="${PROJECT_ROOT}/ssh-keys"
-	TERRAFORM_DIR="${PROJECT_ROOT}/terraform"
-	ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
+_get_ssh_command() {
+	local ip=$(_get_terraform_output_ip)
+	echo =======SSH COMMAND==========
+	echo "ssh -i $SSH_DIR/id_rsa ubuntu@$ip"
+}
 
+run_terraform() {
 	# 0. Check required software is installed before proceeding
-	check_commands terraform ansible-playbook ssh-keygen curl
+	_check_if_installed terraform ansible-playbook ssh-keygen curl
 
 	# 1. Generate SSH key pair if ssh-keys dir is empty
 	if [ ! -d "${SSH_DIR}" ]; then
@@ -56,8 +80,6 @@ run() {
 	# 2. Run Terraform
 	cd "${TERRAFORM_DIR}"
 
-	ALLOWED_SSH_CIDR=$(resolve_allowed_ssh_cidr)
-
 	echo "[starter] Running terraform init..."
 	terraform init -input=false
 
@@ -67,11 +89,12 @@ run() {
 		exit 1
 	}
 
-	INSTANCE_IP=$(terraform output -raw instance_public_ip || true)
-	if [ -z "${INSTANCE_IP}" ]; then
-		echo "[starter] ERROR: Failed to get instance_public_ip from Terraform outputs" >&2
-		exit 1
-	fi
+	# INSTANCE_IP=$(terraform output -raw instance_public_ip || true)
+	# if [ -z "${INSTANCE_IP}" ]; then
+	# 	echo "[starter] ERROR: Failed to get instance_public_ip from Terraform outputs" >&2
+	# 	exit 1
+	# fi
+	INSTANCE_IP=$(_get_terraform_output_ip)
 
 	echo "[starter] Terraform created instance with public IP: ${INSTANCE_IP}"
 
@@ -86,16 +109,10 @@ EOF
 	echo "[starter] Done. EC2 instance is configured and some.sh has been executed."
 }
 
-plan() {
-	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	TERRAFORM_DIR="${PROJECT_ROOT}/terraform"
-
-	# Check only what we need for planning
-	check_commands terraform curl
+plan_terraform() {
+	_check_if_installed terraform curl
 
 	cd "${TERRAFORM_DIR}"
-
-	ALLOWED_SSH_CIDR=$(resolve_allowed_ssh_cidr)
 
 	echo "[starter] Running terraform init (plan)..."
 	terraform init -input=false
@@ -105,14 +122,9 @@ plan() {
 }
 
 destroy() {
-	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	TERRAFORM_DIR="${PROJECT_ROOT}/terraform"
-
-	check_commands terraform curl
+	_check_if_installed terraform curl
 
 	cd "${TERRAFORM_DIR}"
-
-	ALLOWED_SSH_CIDR=$(resolve_allowed_ssh_cidr)
 
 	echo "[starter] Running terraform init (destroy)..."
 	terraform init -input=false
@@ -122,10 +134,7 @@ destroy() {
 }
 
 pangolin() {
-	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
-
-	check_commands ansible-playbook
+	_check_if_installed ansible-playbook dig
 
 	cd "${ANSIBLE_DIR}"
 
@@ -134,15 +143,25 @@ pangolin() {
 		exit 1
 	fi
 
+	# Add to Ansible inventory file an IP of the local server running Pangolin
+	LOCAL_IP=$(dig +short serv)
+	echo "[starter] Adding inventory with localIP..."
+	cat >>inventory.ini <<EOF
+[serv]
+${LOCAL_IP}
+EOF
+
 	echo "[starter] Running pangolin Ansible playbook..."
 	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin.yml
 }
 
-docker_install() {
-	PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-	ANSIBLE_DIR="${PROJECT_ROOT}/ansible"
+restart_pangolin() {
+	cd "${ANSIBLE_DIR}"
+	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin-restart.yml
+}
 
-	check_commands ansible-playbook
+docker_install() {
+	_check_if_installed ansible-playbook
 
 	cd "${ANSIBLE_DIR}"
 
@@ -156,23 +175,40 @@ docker_install() {
 }
 
 case "${1-}" in
-run)
-	run
+terraform)
+	run_terraform
 	;;
 plan)
-	plan
+	plan_terraform
 	;;
 destroy)
 	destroy
 	;;
 pangolin)
 	pangolin
+	_get_ssh_command
 	;;
-docker)
+restart_pangolin)
+	restart_pangolin
+	_get_ssh_command
+	;;
+docker | docker_install)
 	docker_install
 	;;
+run)
+	run_terraform
+	docker_install
+	pangolin
+	_get_ssh_command
+	;;
+ip | get_ip)
+	_get_terraform_output_ip
+	;;
+ssh | ssh_comand)
+	_get_ssh_command
+	;;
 *)
-	echo "Unknown parameter: ${1-}"
+	echo "Unknown command: ${1-}"
 	exit 1
 	;;
 esac
