@@ -153,11 +153,23 @@ EOF
 
 	echo "[starter] Running pangolin Ansible playbook..."
 	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin.yml
+
+	echo ==========================================================================
+	echo
+	echo NOW CNAHGE DNS RECORDS TO POINT TO NEW IPs
+	echo
+	echo ==========================================================================
+
 }
 
 restart_pangolin() {
 	cd "${ANSIBLE_DIR}"
 	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin-restart.yml
+}
+
+stop_pangolin() {
+	cd "${ANSIBLE_DIR}"
+	ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini pangolin-stop.yml
 }
 
 docker_install() {
@@ -182,6 +194,7 @@ plan)
 	plan_terraform
 	;;
 destroy)
+	stop_pangolin
 	destroy
 	;;
 pangolin)
@@ -191,6 +204,9 @@ pangolin)
 restart_pangolin)
 	restart_pangolin
 	_get_ssh_command
+	;;
+stop_pangolin)
+	stop_pangolin
 	;;
 docker | docker_install)
 	docker_install
